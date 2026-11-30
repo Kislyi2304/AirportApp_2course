@@ -1,0 +1,563 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:AirportApp"
+        x:Class="AirportApp.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="АРМ аэропорта"
+        Width="1160"
+        Height="760"
+        MinWidth="960"
+        MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="#f1f5f9">
+
+    <Window.Resources>
+        <local:SeatStatusBrushConverter x:Key="SeatBrush" />
+        <local:BookingStatusBrushConverter x:Key="BookingBrush" />
+    </Window.Resources>
+
+    <Grid>
+        <Border IsVisible="{Binding !IsLoggedIn}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="400"
+                Padding="32"
+                Background="#ffffff"
+                BorderBrush="#cbd5e1"
+                BorderThickness="1"
+                CornerRadius="12"
+                BoxShadow="0 4 20 0 #15000000">
+            <StackPanel Spacing="16">
+                <!-- Заголовок -->
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <TextBlock Text="АРМ АЭРОПОРТА"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               Foreground="#0284c7"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding AuthTitle}"
+                               FontSize="14"
+                               Foreground="#64748b"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Сообщение об ошибке -->
+                <Border Background="#fef2f2"
+                        BorderBrush="#f87171"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10"
+                        IsVisible="{Binding HasError}">
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#dc2626"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <!-- ФИО (только при регистрации) -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsRegisterMode}">
+                    <TextBlock Text="Ф. И. О.:" Foreground="#334155" FontWeight="SemiBold" FontSize="13" />
+                    <TextBox Text="{Binding FullNameText}" Padding="8" CornerRadius="6" />
+                </StackPanel>
+
+                <!-- Логин -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Логин:" Foreground="#334155" FontWeight="SemiBold" FontSize="13" />
+                    <TextBox Text="{Binding LoginText}" Padding="8" CornerRadius="6" />
+                </StackPanel>
+
+                <!-- Пароль посмотреть на что можно поменять звездочки  -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Пароль:" Foreground="#334155" FontWeight="SemiBold" FontSize="13" />
+                    <TextBox Text="{Binding PasswordText}" PasswordChar="*" Padding="8" CornerRadius="6" />
+                </StackPanel>
+
+                <!-- Выбор роли (при регистрации) -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsRegisterMode}">
+                    <TextBlock Text="Роль пользователя:" Foreground="#334155" FontWeight="SemiBold" FontSize="13" />
+                    <ComboBox ItemsSource="{Binding RegisterRoles}"
+                              SelectedItem="{Binding RegisterRole}"
+                              HorizontalAlignment="Stretch" />
+                </StackPanel>
+
+                <!-- Основная кнопка действия -->
+                <Button Content="Войти"
+                        IsVisible="{Binding !IsRegisterMode}"
+                        Command="{Binding LoginCommand}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Padding="11"
+                        Background="#0284c7"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        FontSize="14"
+                        CornerRadius="6"
+                        Cursor="Hand" />
+
+                <Button Content="Зарегистрироваться"
+                        IsVisible="{Binding IsRegisterMode}"
+                        Command="{Binding RegisterCommand}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Padding="11"
+                        Background="#16a34a"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        FontSize="14"
+                        CornerRadius="6"
+                        Cursor="Hand" />
+
+                <Separator Background="#e2e8f0" Margin="0 4" />
+
+                <!-- Переключение между Входом и Регистрацией -->
+                <Button Content="{Binding SwitchAuthButtonText}"
+                        Command="{Binding ToggleAuthModeCommand}"
+                        Background="Transparent"
+                        Foreground="#0284c7"
+                        HorizontalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Cursor="Hand" />
+            </StackPanel>
+        </Border>
+
+        <!-- ========================================== -->
+        <!-- 2. ГЛАВНОЕ ОКНО СИСТЕМЫ (СВЕТЛЫЙ ДИЗАЙН)   -->
+        <!-- ========================================== -->
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsLoggedIn}">
+
+            <!-- Шапка окна -->
+            <Border Grid.Row="0"
+                    Background="#ffffff"
+                    BorderBrush="#e2e8f0"
+                    BorderThickness="0 0 0 1"
+                    Padding="18 12">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="" FontSize="18" VerticalAlignment="Center" />
+                        <TextBlock Text="АРМ АЭРОПОРТА"
+                                   FontWeight="Bold"
+                                   FontSize="16"
+                                   Foreground="#0284c7"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0 0 16 0">
+                        <TextBlock Text="Пользователь:" Foreground="#64748b" VerticalAlignment="Center" FontSize="13" />
+                        <TextBlock Text="{Binding CurrentUser.FullName}" FontWeight="Bold" Foreground="#0f172a" VerticalAlignment="Center" />
+                        <Border Background="#e0f2fe" CornerRadius="4" Padding="8 3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentUser.RoleDisplay}" FontSize="12" Foreground="#0369a1" FontWeight="SemiBold" />
+                        </Border>
+                    </StackPanel>
+
+                    <Button Grid.Column="3"
+                            Content="Выйти"
+                            Command="{Binding LogoutCommand}"
+                            Padding="12 6"
+                            Background="#fee2e2"
+                            Foreground="#b91c1c"
+                            BorderBrush="#fca5a5"
+                            BorderThickness="1"
+                            FontWeight="SemiBold"
+                            CornerRadius="6"
+                            FontSize="12"
+                            Cursor="Hand" />
+                </Grid>
+            </Border>
+
+            <!-- osnovnaya tablica -->
+            <Grid Grid.Row="1">
+                
+                <TabControl IsVisible="{Binding IsAdmin}">
+                    
+                    <TabItem Header="Рейсы и места" FontSize="14" FontWeight="SemiBold">
+                        <Grid RowDefinitions="Auto,*" Margin="14" RowSpacing="10">
+                            
+                            <Border Grid.Row="0"
+                                    Background="#eff6ff"
+                                    BorderBrush="#93c5fd"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10 8"
+                                    IsVisible="{Binding AdminStatusMessage, Converter={x:Null}}">
+                                <TextBlock Text="{Binding AdminStatusMessage}" Foreground="#1d4ed8" FontSize="13" FontWeight="Medium" />
+                            </Border>
+                            
+                            <Grid Grid.Row="1" ColumnDefinitions="1.2*,10,1*">
+                                
+                                <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding AdminSearchText}"
+                                                 PlaceholderText="Поиск рейса или города..."
+                                                 Margin="0 0 6 0" />
+                                        <Button Grid.Column="1" Content="Найти" Command="{Binding SearchAdminFlightsCommand}" Margin="0 0 6 0" />
+                                        <Button Grid.Column="2" Content="Сброс" Command="{Binding ResetAdminSearchCommand}" />
+                                    </Grid>
+                                    
+                                    <Border Grid.Row="1" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="6">
+                                        <DataGrid ItemsSource="{Binding AdminFlights}"
+                                                  SelectedItem="{Binding SelectedAdminFlight}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  GridLinesVisibility="All">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Рейс" Binding="{Binding FlightNumber}" FontWeight="Bold" Width="80" />
+                                                <DataGridTextColumn Header="Маршрут" Binding="{Binding RouteDisplay}" Width="150" />
+                                                <DataGridTextColumn Header="Вылет" Binding="{Binding DateDisplay}" Width="130" />
+                                                <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="110" />
+                                                <DataGridTextColumn Header="Тариф" Binding="{Binding PriceDisplay}" Width="80" />
+                                                <DataGridTextColumn Header="Своб." Binding="{Binding FreeSeats}" Width="60" />
+                                                <DataGridTextColumn Header="Бронь" Binding="{Binding BookedSeats}" Width="60" />
+                                                <DataGridTextColumn Header="Опл." Binding="{Binding PaidSeats}" Width="60" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Border>
+                                    
+                                    <Border Grid.Row="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="12">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="Управление рейсом:" FontWeight="Bold" Foreground="#0284c7" FontSize="13" />
+
+                                            <!--  Номер, Откуда, Куда -->
+                                            <Grid ColumnDefinitions="*,8,*,8,*">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="Номер рейса:" FontSize="11" Foreground="#64748b" />
+                                                    <TextBox Text="{Binding FormFlightNumber}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Spacing="2">
+                                                    <TextBlock Text="Откуда:" FontSize="11" Foreground="#64748b" />
+                                                    <TextBox Text="{Binding FormOrigin}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="4" Spacing="2">
+                                                    <TextBlock Text="Куда:" FontSize="11" Foreground="#64748b" />
+                                                    <TextBox Text="{Binding FormDestination}" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <!--  Дата, Время, Цена, Статус -->
+                                            <Grid ColumnDefinitions="*,8,*,8,*,8,*">
+                                                <StackPanel Grid.Column="0" Spacing="2">
+                                                    <TextBlock Text="Дата (дд.мм.гггг):" FontSize="11" Foreground="#64748b" />
+                                                    <TextBox Text="{Binding FormDepartureDate}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Spacing="2">
+                                                    <TextBlock Text="Время (чч:мм):" FontSize="11" Foreground="#64748b" />
+                                                    <TextBox Text="{Binding FormDepartureTime}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="4" Spacing="2">
+                                                    <TextBlock Text="Тариф (BYN):" FontSize="11" Foreground="#64748b" />
+                                                    <TextBox Text="{Binding FormPriceText}" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="6" Spacing="2">
+                                                    <TextBlock Text="Статус рейса:" FontSize="11" Foreground="#64748b" />
+                                                    <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding FormStatus}" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <!--  Кнопки действий -->
+                                            <Grid ColumnDefinitions="*,8,*,8,*">
+                                                <Button Grid.Column="0" Content="Новый" Command="{Binding NewFlightFormCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8" />
+                                                <Button Grid.Column="2" Content="Сохранить" Command="{Binding SaveFlightCommand}" Background="#0284c7" Foreground="White" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8" />
+                                                <Button Grid.Column="4" Content="Удалить" Command="{Binding DeleteFlightCommand}" Background="#dc2626" Foreground="White" FontWeight="Bold" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Места на рейсе -->
+                                <Border Grid.Column="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="12">
+                                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding SelectedAdminFlight.FlightNumber, StringFormat='Места на рейс {0}:'}"
+                                                       FontWeight="Bold"
+                                                       Foreground="#0f172a"
+                                                       VerticalAlignment="Center" />
+                                            <ComboBox Grid.Column="1"
+                                                      ItemsSource="{Binding SeatFilterOptions}"
+                                                      SelectedItem="{Binding AdminSeatFilter}"
+                                                      Width="130" />
+                                        </Grid>
+
+                                        <DataGrid Grid.Row="1"
+                                                  ItemsSource="{Binding AdminSeats}"
+                                                  SelectedItem="{Binding SelectedAdminSeat}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  GridLinesVisibility="All">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Место" Binding="{Binding SeatNumber}" FontWeight="Bold" Width="70" />
+                                                <DataGridTextColumn Header="Класс" Binding="{Binding SeatClass}" Width="80" />
+
+                                                <DataGridTemplateColumn Header="Статус" Width="120">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{Binding Status, Converter={StaticResource SeatBrush}}"
+                                                                    CornerRadius="4" Padding="6 2" Margin="3" HorizontalAlignment="Left">
+                                                                <TextBlock Text="{Binding Status}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+
+                                                <DataGridTextColumn Header="Пассажир" Binding="{Binding PassengerName}" Width="150" />
+                                                <DataGridTemplateColumn Header="Запрос отмены" Width="120">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="Отмена" Foreground="#d97706" FontWeight="Bold" IsVisible="{Binding HasCancelRequest}" Margin="4 0" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+
+                                        <Button Grid.Row="2"
+                                                Content="Отменить бронь выбранного места"
+                                                Command="{Binding AdminCancelSeatBookingCommand}"
+                                                Background="#dc2626"
+                                                Foreground="White"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                Padding="10"
+                                                FontWeight="Bold"
+                                                CornerRadius="6" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- СТОЙКА РЕГИСТРАЦИИ (БАГАЖ) -->
+                    <TabItem Header="Стойка регистрации (Багаж)" FontSize="14" FontWeight="SemiBold">
+                        <Grid RowDefinitions="Auto,*,Auto" Margin="14" RowSpacing="10">
+                            <!-- Поиск -->
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <TextBox Grid.Column="0" Text="{Binding BaggageSearchText}" PlaceholderText="Поиск багажа по пассажиру или номеру рейса..." Margin="0 0 6 0" />
+                                <Button Grid.Column="1" Content="Найти" Command="{Binding SearchBaggageCommand}" />
+                            </Grid>
+                            
+                            <Border Grid.Row="1" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="6">
+                                <DataGrid ItemsSource="{Binding BaggageList}"
+                                          SelectedItem="{Binding SelectedBaggage}"
+                                          AutoGenerateColumns="False"
+                                          IsReadOnly="True"
+                                          GridLinesVisibility="All">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Рейс" Binding="{Binding FlightNumber}" FontWeight="Bold" Width="100" />
+                                        <DataGridTextColumn Header="Место" Binding="{Binding SeatNumber}" FontWeight="Bold" Width="80" />
+                                        <DataGridTextColumn Header="Пассажир" Binding="{Binding PassengerName}" Width="200" />
+                                        <DataGridTextColumn Header="Тип багажа" Binding="{Binding BaggageType}" Width="140" />
+                                        <DataGridTextColumn Header="Заявленный вес" Binding="{Binding WeightDisplay}" Width="120" />
+                                        <DataGridTextColumn Header="Сбор" Binding="{Binding PriceDisplay}" Width="90" />
+                                        <DataGridTextColumn Header="Статус на стойке" Binding="{Binding StatusDisplay}" FontWeight="Bold" Width="180" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                            
+                            <Border Grid.Row="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto,12,Auto" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Регистрация и подтверждение багажа:" FontWeight="Bold" Foreground="#0f172a" FontSize="13" />
+                                        <TextBlock Text="Сверьте соответствие типа багажа и при необходимости внесите фактический вес." FontSize="12" Foreground="#64748b" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="Вес на весах (кг):" Foreground="#334155" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                        <TextBox Text="{Binding ActualWeightText}" Width="80" Padding="6" />
+                                    </StackPanel>
+
+                                    <Button Grid.Column="3"
+                                            Content="Подтвердить багаж на стойке"
+                                            Command="{Binding ConfirmBaggageAtDeskCommand}"
+                                            Background="#16a34a"
+                                            Foreground="White"
+                                            FontWeight="Bold"
+                                            Padding="14 8"
+                                            CornerRadius="6"
+                                            Cursor="Hand" />
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+                
+                <!-- client vkladka   -->
+                <TabControl IsVisible="{Binding IsClient}">
+
+                    <!-- ПОКУПКА БИЛЕТА -->
+                    <TabItem Header="Покупка билета" FontSize="14" FontWeight="SemiBold">
+                        <Grid RowDefinitions="Auto,*,Auto" Margin="14" RowSpacing="10">
+                            
+                            <Border Grid.Row="0"
+                                    Background="#eff6ff"
+                                    BorderBrush="#93c5fd"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10 8"
+                                    IsVisible="{Binding ClientStatusMessage, Converter={x:Null}}">
+                                <TextBlock Text="{Binding ClientStatusMessage}" Foreground="#1d4ed8" FontSize="13" FontWeight="Medium" />
+                            </Border>
+
+                            <!-- Рейсы и Места -->
+                            <Grid Grid.Row="1" ColumnDefinitions="1.2*,10,1*">
+                                <Border Grid.Column="0" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="10">
+                                    <Grid RowDefinitions="Auto,*">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0 0 0 8">
+                                            <TextBox Grid.Column="0" Text="{Binding ClientSearchText}" PlaceholderText="Поиск рейса..." Margin="0 0 6 0" />
+                                            <Button Grid.Column="1" Content="Поиск" Command="{Binding SearchClientFlightsCommand}" />
+                                        </Grid>
+                                        <DataGrid Grid.Row="1"
+                                                  ItemsSource="{Binding ClientFlights}"
+                                                  SelectedItem="{Binding SelectedClientFlight}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  GridLinesVisibility="All">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Рейс" Binding="{Binding FlightNumber}" FontWeight="Bold" Width="80" />
+                                                <DataGridTextColumn Header="Маршрут" Binding="{Binding RouteDisplay}" Width="160" />
+                                                <DataGridTextColumn Header="Вылет" Binding="{Binding DateDisplay}" Width="130" />
+                                                <DataGridTextColumn Header="От (тариф)" Binding="{Binding PriceDisplay}" FontWeight="Bold" Width="90" />
+                                                <DataGridTextColumn Header="Свободно" Binding="{Binding FreeSeats}" Width="80" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Выбор места -->
+                                <Border Grid.Column="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="10">
+                                    <Grid RowDefinitions="Auto,*">
+                                        <TextBlock Grid.Row="0" Text="Выберите место (зеленое — свободно):" FontWeight="Bold" Foreground="#0284c7" Margin="0 0 0 8" />
+                                        <DataGrid Grid.Row="1"
+                                                  ItemsSource="{Binding ClientSeats}"
+                                                  SelectedItem="{Binding SelectedClientSeat}"
+                                                  AutoGenerateColumns="False"
+                                                  IsReadOnly="True"
+                                                  GridLinesVisibility="All">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Место" Binding="{Binding SeatNumber}" FontWeight="Bold" Width="80" />
+                                                <DataGridTextColumn Header="Класс" Binding="{Binding SeatClass}" Width="90" />
+                                                <DataGridTemplateColumn Header="Статус" Width="130">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="{Binding Status, Converter={StaticResource SeatBrush}}"
+                                                                    CornerRadius="4" Padding="6 2" Margin="3" HorizontalAlignment="Left">
+                                                                <TextBlock Text="{Binding Status}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="Цена" Binding="{Binding PriceDisplay}" FontWeight="Bold" Width="90" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <!-- Панель выбора багажа и оформления -->
+                            <Border Grid.Row="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="14">
+                                <Grid ColumnDefinitions="1.2*,12,*,12,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Text="Тип багажа:" Foreground="#334155" FontSize="12" FontWeight="SemiBold" />
+                                        <ComboBox ItemsSource="{Binding BaggageTypes}"
+                                                  SelectedItem="{Binding SelectedBaggageType}"
+                                                  HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Text="Вес багажа (кг):" Foreground="#334155" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBox Text="{Binding BaggageWeightText}" Padding="6" />
+                                    </StackPanel>
+                                    
+                                    <StackPanel Grid.Column="4" Spacing="6" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="Итого:" FontSize="15" FontWeight="Bold" Foreground="#0f172a" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding TotalPrice, StringFormat='{}{0:F0} BYN'}" FontSize="18" FontWeight="Bold" Foreground="#16a34a" VerticalAlignment="Center" />
+                                            <CheckBox IsChecked="{Binding PayNow}" Content="Оплатить сразу" Foreground="#334155" Margin="10 0 0 0" />
+                                        </StackPanel>
+                                        <Button Content="Оформить билет"
+                                                Command="{Binding BookSeatCommand}"
+                                                Background="#0284c7"
+                                                Foreground="White"
+                                                FontWeight="Bold"
+                                                Padding="16 8"
+                                                CornerRadius="6"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                Cursor="Hand" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+
+                    <!--  МОИ БИЛЕТЫ -->
+                    <TabItem Header="Мои билеты" FontSize="14" FontWeight="SemiBold">
+                        <Grid RowDefinitions="*,Auto" Margin="14" RowSpacing="10">
+                            <Border Grid.Row="0" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="6">
+                                <DataGrid ItemsSource="{Binding MyBookings}"
+                                          SelectedItem="{Binding SelectedBooking}"
+                                          AutoGenerateColumns="False"
+                                          IsReadOnly="True"
+                                          GridLinesVisibility="All">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="№ Брони" Binding="{Binding Id, StringFormat='#{0}'}" FontWeight="Bold" Width="80" />
+                                        <DataGridTextColumn Header="Рейс" Binding="{Binding FlightNumber}" FontWeight="Bold" Width="80" />
+                                        <DataGridTextColumn Header="Маршрут" Binding="{Binding Route}" Width="160" />
+                                        <DataGridTextColumn Header="Вылет" Binding="{Binding DateDisplay}" Width="130" />
+                                        <DataGridTextColumn Header="Место" Binding="{Binding SeatNumber}" FontWeight="Bold" Width="80" />
+                                        <DataGridTextColumn Header="Сумма" Binding="{Binding PriceDisplay}" FontWeight="Bold" Width="90" />
+
+                                        <DataGridTemplateColumn Header="Статус билета" Width="130">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding Status, Converter={StaticResource BookingBrush}}"
+                                                            CornerRadius="4" Padding="6 2" Margin="3" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding Status}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <DataGridTextColumn Header="Багаж" Binding="{Binding BaggageInfo}" Width="160" />
+                                        <DataGridTextColumn Header="Стойка регистрации" Binding="{Binding BaggageStatus}" Width="160" />
+                                        <DataGridTextColumn Header="Запрос отмены" Binding="{Binding CancelStatusDisplay}" Width="140" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                            
+                            <Border Grid.Row="1" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="14">
+                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                    <Button Content="💳 Оплатить выбранную бронь"
+                                            Command="{Binding PayBookingCommand}"
+                                            IsEnabled="{Binding SelectedBooking.CanPay}"
+                                            Background="#16a34a"
+                                            Foreground="White"
+                                            FontWeight="Bold"
+                                            Padding="14 8"
+                                            CornerRadius="6"
+                                            Cursor="Hand" />
+
+                                    <Button Content="Запросить отмену брони"
+                                            Command="{Binding RequestCancelBookingCommand}"
+                                            IsEnabled="{Binding SelectedBooking.CanRequestCancel}"
+                                            Background="#ea580c"
+                                            Foreground="White"
+                                            FontWeight="Bold"
+                                            Padding="14 8"
+                                            CornerRadius="6"
+                                            Cursor="Hand" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
