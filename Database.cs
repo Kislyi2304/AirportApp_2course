@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace AirportApp;
@@ -14,6 +15,9 @@ public class Database
     {
         var conn = new SqliteConnection(ConnectionString);
         conn.Open();
+        conn.CreateFunction<string, string, bool>("contains_ignore_case",
+            (value, query) => value.Contains(query, StringComparison.OrdinalIgnoreCase),
+            isDeterministic: true);
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "PRAGMA foreign_keys = ON;";
         cmd.ExecuteNonQuery();
@@ -79,6 +83,8 @@ public class Database
         ";
         cmd.ExecuteNonQuery();
 
+        UpgradeLegacySeats(conn);
+
         // проверка наличия дефолт пользователей (admin/123 и client/123)
         using var countCmd = conn.CreateCommand();
         countCmd.CommandText = "SELECT COUNT(*) FROM Users;";
@@ -86,6 +92,36 @@ public class Database
         {
             SeedInitialData(conn);
         }
+    }
+
+    private static void UpgradeLegacySeats(SqliteConnection conn)
+    {
+        using var tx = conn.BeginTransaction();
+        using var query = conn.CreateCommand();
+        query.Transaction = tx;
+        query.CommandText = "PRAGMA user_version;";
+        if (Convert.ToInt32(query.ExecuteScalar()) >= 1)
+            return;
+
+        query.CommandText = @"
+            SELECT f.Id, f.BasePrice
+            FROM Flights f
+            WHERE (SELECT COUNT(*) FROM Seats s WHERE s.FlightId = f.Id) < @SeatCount;";
+        query.Parameters.AddWithValue("@SeatCount", CabinLayout.Legacy.RowCount * CabinLayout.Legacy.SeatBlocks.Sum(block => block.Length));
+
+        var flights = new List<(int Id, decimal Price)>();
+        using (var reader = query.ExecuteReader())
+        {
+            while (reader.Read())
+                flights.Add((reader.GetInt32(0), Convert.ToDecimal(reader.GetDouble(1))));
+        }
+
+        foreach (var (id, price) in flights)
+            GenerateSeats(conn, tx, id, price, CabinLayout.Legacy);
+
+        ExecuteNonQuery(conn, tx, "PRAGMA user_version = 1;");
+
+        tx.Commit();
     }
 
     public static string HashPassword(string password)
@@ -111,9 +147,9 @@ public class Database
             var f2 = InsertFlight(conn, tx, "B2-891", "Belavia", "Минск", "Стамбул", DateTime.Today.AddDays(2).AddHours(14).AddMinutes(15), 580, "Airbus A320");
             var f3 = InsertFlight(conn, tx, "B2-717", "Belavia", "Минск", "Дубай", DateTime.Today.AddDays(3).AddHours(6).AddMinutes(45), 850, "Boeing 737");
             
-            GenerateSeats(conn, tx, f1, 240);
-            GenerateSeats(conn, tx, f2, 580);
-            GenerateSeats(conn, tx, f3, 850);
+            GenerateSeats(conn, tx, f1, 240, CabinLayout.ForModel("Boeing 737"));
+            GenerateSeats(conn, tx, f2, 580, CabinLayout.ForModel("Airbus A320"));
+            GenerateSeats(conn, tx, f3, 850, CabinLayout.ForModel("Boeing 737"));
             
             var seat01A = GetSeatId(conn, tx, f1, "01A");
             ExecuteNonQuery(conn, tx, $"UPDATE Seats SET Status = 'Оплачено' WHERE Id = {seat01A};");
@@ -208,8 +244,11 @@ public class Database
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            sql += " AND (LOWER(f.Destination) LIKE @Search OR LOWER(f.FlightNumber) LIKE @Search OR LOWER(f.Airline) LIKE @Search)";
-            cmd.Parameters.AddWithValue("@Search", $"%{search.Trim().ToLower()}%");
+            sql += @" AND (contains_ignore_case(f.Origin, @Search)
+                       OR contains_ignore_case(f.Destination, @Search)
+                       OR contains_ignore_case(f.FlightNumber, @Search)
+                       OR contains_ignore_case(f.Airline, @Search))";
+            cmd.Parameters.AddWithValue("@Search", search.Trim());
         }
 
         sql += " GROUP BY f.Id ORDER BY f.DepartureTime ASC;";
@@ -246,7 +285,7 @@ public class Database
             var flightId = InsertFlight(conn, tx, flight.FlightNumber, flight.Airline, flight.Origin, flight.Destination,
                 flight.DepartureTime, flight.BasePrice, flight.AircraftModel);
 
-            GenerateSeats(conn, tx, flightId, flight.BasePrice);
+            GenerateSeats(conn, tx, flightId, flight.BasePrice, CabinLayout.ForModel(flight.AircraftModel));
             tx.Commit();
         }
         catch
@@ -263,7 +302,7 @@ public class Database
         cmd.CommandText = @"
             UPDATE Flights
             SET FlightNumber = @FlightNumber, Airline = @Airline, Origin = @Origin, Destination = @Destination,
-                DepartureTime = @DepartureTime, Status = @Status, BasePrice = @BasePrice, AircraftModel = @AircraftModel
+                DepartureTime = @DepartureTime, Status = @Status, BasePrice = @BasePrice
             WHERE Id = @Id;";
         cmd.Parameters.AddWithValue("@FlightNumber", flight.FlightNumber);
         cmd.Parameters.AddWithValue("@Airline", flight.Airline);
@@ -272,7 +311,6 @@ public class Database
         cmd.Parameters.AddWithValue("@DepartureTime", flight.DepartureTime.ToString("yyyy-MM-dd HH:mm:ss"));
         cmd.Parameters.AddWithValue("@Status", flight.Status);
         cmd.Parameters.AddWithValue("@BasePrice", (double)flight.BasePrice);
-        cmd.Parameters.AddWithValue("@AircraftModel", flight.AircraftModel);
         cmd.Parameters.AddWithValue("@Id", flight.Id);
         cmd.ExecuteNonQuery();
     }
@@ -523,8 +561,10 @@ public class Database
 
         if (!string.IsNullOrWhiteSpace(query))
         {
-            sql += " AND (LOWER(u.FullName) LIKE @Query OR LOWER(f.FlightNumber) LIKE @Query OR LOWER(s.SeatNumber) LIKE @Query)";
-            cmd.Parameters.AddWithValue("@Query", $"%{query.Trim().ToLower()}%");
+            sql += @" AND (contains_ignore_case(u.FullName, @Query)
+                       OR contains_ignore_case(f.FlightNumber, @Query)
+                       OR contains_ignore_case(s.SeatNumber, @Query))";
+            cmd.Parameters.AddWithValue("@Query", query.Trim());
         }
 
         sql += " ORDER BY bg.IsConfirmed ASC, f.DepartureTime ASC;";
@@ -585,27 +625,28 @@ public class Database
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
-    private static void GenerateSeats(SqliteConnection conn, SqliteTransaction tx, int flightId, decimal basePrice)
+    private static void GenerateSeats(SqliteConnection conn, SqliteTransaction tx, int flightId, decimal basePrice, CabinLayout layout)
     {
-        var letters = new[] { "A", "B", "C", "D", "E", "F" };
-        for (int row = 1; row <= 4; row++)
-        {
-            bool isBusiness = row == 1;
-            var seatClass = isBusiness ? "Бизнес" : "Эконом";
-            var price = isBusiness ? basePrice * 1.6m : basePrice;
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = @"
+            INSERT INTO Seats (FlightId, SeatNumber, SeatClass, Status, Price)
+            VALUES (@FlightId, @SeatNumber, @SeatClass, 'Свободно', @Price)
+            ON CONFLICT (FlightId, SeatNumber) DO NOTHING;";
+        cmd.Parameters.AddWithValue("@FlightId", flightId);
+        var seatNumber = cmd.Parameters.Add("@SeatNumber", SqliteType.Text);
+        var seatClass = cmd.Parameters.Add("@SeatClass", SqliteType.Text);
+        var price = cmd.Parameters.Add("@Price", SqliteType.Real);
 
-            for (int col = 0; col < 6; col++)
+        var letters = string.Concat(layout.SeatBlocks);
+        for (int row = 1; row <= layout.RowCount; row++)
+        {
+            bool isBusiness = row <= layout.BusinessRows;
+            seatClass.Value = isBusiness ? "Бизнес" : "Эконом";
+            price.Value = (double)(isBusiness ? basePrice * 1.6m : basePrice);
+            foreach (var letter in letters)
             {
-                var seatNumber = $"{row:D2}{letters[col]}";
-                using var cmd = conn.CreateCommand();
-                cmd.Transaction = tx;
-                cmd.CommandText = @"
-                    INSERT INTO Seats (FlightId, SeatNumber, SeatClass, Status, Price)
-                    VALUES (@FlightId, @SeatNumber, @SeatClass, 'Свободно', @Price);";
-                cmd.Parameters.AddWithValue("@FlightId", flightId);
-                cmd.Parameters.AddWithValue("@SeatNumber", seatNumber);
-                cmd.Parameters.AddWithValue("@SeatClass", seatClass);
-                cmd.Parameters.AddWithValue("@Price", (double)price);
+                seatNumber.Value = $"{row:D2}{letter}";
                 cmd.ExecuteNonQuery();
             }
         }

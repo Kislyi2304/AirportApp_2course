@@ -4,6 +4,7 @@
     <option name="projectPerEditor">
       <map>
         <entry key="MainWindow.axaml" value="AirportApp.csproj" />
+        <entry key="SeatSelectionWindow.axaml" value="AirportApp.csproj" />
       </map>
     </option>
   </component>

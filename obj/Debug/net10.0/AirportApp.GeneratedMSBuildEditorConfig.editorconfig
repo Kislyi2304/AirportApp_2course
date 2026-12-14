@@ -9,7 +9,7 @@ build_property.AvaloniaNameGeneratorAttachDevTools = true
 build_property.AvaloniaUseCompiledBindingsByDefault = true
 build_property.AvaloniaMainPackageVersion = 12.1.4
 build_property.AvaloniaPreviewerNetCoreToolPath = /Users/mihailkislyj/.nuget/packages/avalonia/12.1.4/buildTransitive//../tools/net8.0/designer/Avalonia.Designer.HostApp.dll
-build_property.AvaloniaResourcePaths = /Users/mihailkislyj/Desktop/курсач/AirportApp/App.axaml,/Users/mihailkislyj/Desktop/курсач/AirportApp/MainWindow.axaml
+build_property.AvaloniaResourcePaths = /Users/mihailkislyj/Desktop/курсач/AirportApp/App.axaml,/Users/mihailkislyj/Desktop/курсач/AirportApp/MainWindow.axaml,/Users/mihailkislyj/Desktop/курсач/AirportApp/SeatSelectionWindow.axaml
 build_property.MvvmToolkitEnableINotifyPropertyChangingSupport = true
 build_property._MvvmToolkitIsUsingWindowsRuntimePack = false
 build_property.CsWinRTComponent = 
@@ -36,4 +36,7 @@ build_property.EnableCodeStyleSeverity =
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
 [/Users/mihailkislyj/Desktop/курсач/AirportApp/MainWindow.axaml]
+build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
+
+[/Users/mihailkislyj/Desktop/курсач/AirportApp/SeatSelectionWindow.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml

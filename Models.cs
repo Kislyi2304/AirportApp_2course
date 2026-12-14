@@ -24,7 +24,7 @@ public class Flight
     public DateTime DepartureTime { get; set; }
     public string Status { get; set; } = "По расписанию"; 
     public decimal BasePrice { get; set; }
-    public string AircraftModel { get; set; } = "Boeing 737";
+    public string AircraftModel { get; set; } = CabinLayout.DefaultAircraft;
 
     public int FreeSeats { get; set; }
     public int BookedSeats { get; set; }
@@ -37,6 +37,10 @@ public class Flight
 
 public class Seat
 {
+    public const string WindowPosition = "У окна";
+    public const string AislePosition = "У прохода";
+    public const string MiddlePosition = "Посередине";
+
     public int Id { get; set; }
     public int FlightId { get; set; }
     public string SeatNumber { get; set; } = string.Empty;
@@ -49,6 +53,7 @@ public class Seat
     public bool HasCancelRequest { get; set; }
 
     public bool IsFree => Status == "Свободно";
+    public string PositionDisplay { get; internal set; } = "—";
     public string PriceDisplay => $"{Price:F0} BYN";
 }
 

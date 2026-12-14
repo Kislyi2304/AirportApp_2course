@@ -166,7 +166,7 @@
             </Border>
 
             <!-- osnovnaya tablica -->
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="1" RowDefinitions="*,Auto">
                 
                 <TabControl IsVisible="{Binding IsAdmin}">
                     
@@ -186,13 +186,12 @@
                             <Grid Grid.Row="1" ColumnDefinitions="1.2*,10,1*">
                                 
                                 <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto" RowSpacing="10">
-                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+                                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                                         <TextBox Grid.Column="0"
-                                                 Text="{Binding AdminSearchText}"
+                                                 Text="{Binding AdminSearchText, UpdateSourceTrigger=PropertyChanged}"
                                                  PlaceholderText="Поиск рейса или города..."
                                                  Margin="0 0 6 0" />
-                                        <Button Grid.Column="1" Content="Найти" Command="{Binding SearchAdminFlightsCommand}" Margin="0 0 6 0" />
-                                        <Button Grid.Column="2" Content="Сброс" Command="{Binding ResetAdminSearchCommand}" />
+                                        <Button Grid.Column="1" Content="Сброс" Command="{Binding ResetAdminSearchCommand}" />
                                     </Grid>
                                     
                                     <Border Grid.Row="1" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="6">
@@ -259,6 +258,14 @@
                                                 </StackPanel>
                                             </Grid>
 
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="Модель самолёта:" FontSize="11" Foreground="#64748b" />
+                                                <ComboBox ItemsSource="{Binding AircraftOptions}" SelectedItem="{Binding FormAircraft}"
+                                                          IsVisible="{Binding IsNewFlight}" HorizontalAlignment="Stretch" />
+                                                <TextBox Text="{Binding SelectedAdminFlight.AircraftModel, Mode=OneWay}"
+                                                         IsVisible="{Binding !IsNewFlight}" IsReadOnly="True" />
+                                            </StackPanel>
+
                                             <!--  Кнопки действий -->
                                             <Grid ColumnDefinitions="*,8,*,8,*">
                                                 <Button Grid.Column="0" Content="Новый" Command="{Binding NewFlightFormCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8" />
@@ -272,7 +279,7 @@
                                 <!-- Места на рейсе -->
                                 <Border Grid.Column="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="12">
                                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
                                             <TextBlock Grid.Column="0"
                                                        Text="{Binding SelectedAdminFlight.FlightNumber, StringFormat='Места на рейс {0}:'}"
                                                        FontWeight="Bold"
@@ -282,6 +289,13 @@
                                                       ItemsSource="{Binding SeatFilterOptions}"
                                                       SelectedItem="{Binding AdminSeatFilter}"
                                                       Width="130" />
+                                            <Button Grid.Row="1" Grid.ColumnSpan="2"
+                                                    Content="Выбрать место…"
+                                                    IsEnabled="{Binding CanChooseAdminSeat}"
+                                                    Click="ChooseAdminSeat"
+                                                    Background="#0284c7" Foreground="White"
+                                                    FontWeight="Bold" Padding="16 8" CornerRadius="6"
+                                                    Cursor="Hand" />
                                         </Grid>
 
                                         <DataGrid Grid.Row="1"
@@ -335,12 +349,9 @@
                     <!-- СТОЙКА РЕГИСТРАЦИИ (БАГАЖ) -->
                     <TabItem Header="Стойка регистрации (Багаж)" FontSize="14" FontWeight="SemiBold">
                         <Grid RowDefinitions="Auto,*,Auto" Margin="14" RowSpacing="10">
-                            <!-- Поиск -->
-                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                                <TextBox Grid.Column="0" Text="{Binding BaggageSearchText}" PlaceholderText="Поиск багажа по пассажиру или номеру рейса..." Margin="0 0 6 0" />
-                                <Button Grid.Column="1" Content="Найти" Command="{Binding SearchBaggageCommand}" />
-                            </Grid>
-                            
+                            <TextBox Text="{Binding BaggageSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     PlaceholderText="Поиск багажа по пассажиру, рейсу или месту…" />
+
                             <Border Grid.Row="1" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="6">
                                 <DataGrid ItemsSource="{Binding BaggageList}"
                                           SelectedItem="{Binding SelectedBaggage}"
@@ -391,75 +402,39 @@
 
                     <!-- ПОКУПКА БИЛЕТА -->
                     <TabItem Header="Покупка билета" FontSize="14" FontWeight="SemiBold">
-                        <Grid RowDefinitions="Auto,*,Auto" Margin="14" RowSpacing="10">
-                            
-                            <Border Grid.Row="0"
-                                    Background="#eff6ff"
-                                    BorderBrush="#93c5fd"
-                                    BorderThickness="1"
-                                    CornerRadius="6"
-                                    Padding="10 8"
-                                    IsVisible="{Binding ClientStatusMessage, Converter={x:Null}}">
-                                <TextBlock Text="{Binding ClientStatusMessage}" Foreground="#1d4ed8" FontSize="13" FontWeight="Medium" />
+                        <Grid RowDefinitions="*,Auto" Margin="14" RowSpacing="10">
+                            <Border Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="10">
+                                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBox Text="{Binding ClientSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="Поиск по номеру рейса, городу или авиакомпании…" />
+                                        <Button Grid.Column="1" Content="Выбрать место…"
+                                                IsEnabled="{Binding CanChooseClientSeat}"
+                                                Click="ChooseClientSeat"
+                                                Background="#0284c7" Foreground="White"
+                                                FontWeight="Bold" Padding="16 8" CornerRadius="6"
+                                                Cursor="Hand" />
+                                    </Grid>
+                                    <DataGrid Grid.Row="1"
+                                              ItemsSource="{Binding ClientFlights}"
+                                              SelectedItem="{Binding SelectedClientFlight}"
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True"
+                                              GridLinesVisibility="All">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Рейс" Binding="{Binding FlightNumber}" FontWeight="Bold" Width="100" />
+                                            <DataGridTextColumn Header="Авиакомпания" Binding="{Binding Airline}" Width="150" />
+                                            <DataGridTextColumn Header="Маршрут" Binding="{Binding RouteDisplay}" Width="*" />
+                                            <DataGridTextColumn Header="Вылет" Binding="{Binding DateDisplay}" Width="150" />
+                                            <DataGridTextColumn Header="От (тариф)" Binding="{Binding PriceDisplay}" FontWeight="Bold" Width="110" />
+                                            <DataGridTextColumn Header="Свободно" Binding="{Binding FreeSeats}" Width="90" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
                             </Border>
 
-                            <!-- Рейсы и Места -->
-                            <Grid Grid.Row="1" ColumnDefinitions="1.2*,10,1*">
-                                <Border Grid.Column="0" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="10">
-                                    <Grid RowDefinitions="Auto,*">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0 0 0 8">
-                                            <TextBox Grid.Column="0" Text="{Binding ClientSearchText}" PlaceholderText="Поиск рейса..." Margin="0 0 6 0" />
-                                            <Button Grid.Column="1" Content="Поиск" Command="{Binding SearchClientFlightsCommand}" />
-                                        </Grid>
-                                        <DataGrid Grid.Row="1"
-                                                  ItemsSource="{Binding ClientFlights}"
-                                                  SelectedItem="{Binding SelectedClientFlight}"
-                                                  AutoGenerateColumns="False"
-                                                  IsReadOnly="True"
-                                                  GridLinesVisibility="All">
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn Header="Рейс" Binding="{Binding FlightNumber}" FontWeight="Bold" Width="80" />
-                                                <DataGridTextColumn Header="Маршрут" Binding="{Binding RouteDisplay}" Width="160" />
-                                                <DataGridTextColumn Header="Вылет" Binding="{Binding DateDisplay}" Width="130" />
-                                                <DataGridTextColumn Header="От (тариф)" Binding="{Binding PriceDisplay}" FontWeight="Bold" Width="90" />
-                                                <DataGridTextColumn Header="Свободно" Binding="{Binding FreeSeats}" Width="80" />
-                                            </DataGrid.Columns>
-                                        </DataGrid>
-                                    </Grid>
-                                </Border>
-
-                                <!-- Выбор места -->
-                                <Border Grid.Column="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="10">
-                                    <Grid RowDefinitions="Auto,*">
-                                        <TextBlock Grid.Row="0" Text="Выберите место (зеленое — свободно):" FontWeight="Bold" Foreground="#0284c7" Margin="0 0 0 8" />
-                                        <DataGrid Grid.Row="1"
-                                                  ItemsSource="{Binding ClientSeats}"
-                                                  SelectedItem="{Binding SelectedClientSeat}"
-                                                  AutoGenerateColumns="False"
-                                                  IsReadOnly="True"
-                                                  GridLinesVisibility="All">
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn Header="Место" Binding="{Binding SeatNumber}" FontWeight="Bold" Width="80" />
-                                                <DataGridTextColumn Header="Класс" Binding="{Binding SeatClass}" Width="90" />
-                                                <DataGridTemplateColumn Header="Статус" Width="130">
-                                                    <DataGridTemplateColumn.CellTemplate>
-                                                        <DataTemplate>
-                                                            <Border Background="{Binding Status, Converter={StaticResource SeatBrush}}"
-                                                                    CornerRadius="4" Padding="6 2" Margin="3" HorizontalAlignment="Left">
-                                                                <TextBlock Text="{Binding Status}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
-                                                            </Border>
-                                                        </DataTemplate>
-                                                    </DataGridTemplateColumn.CellTemplate>
-                                                </DataGridTemplateColumn>
-                                                <DataGridTextColumn Header="Цена" Binding="{Binding PriceDisplay}" FontWeight="Bold" Width="90" />
-                                            </DataGrid.Columns>
-                                        </DataGrid>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
                             <!-- Панель выбора багажа и оформления -->
-                            <Border Grid.Row="2" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="14">
+                            <Border Grid.Row="1" Background="#ffffff" BorderBrush="#cbd5e1" BorderThickness="1" CornerRadius="8" Padding="14">
                                 <Grid ColumnDefinitions="1.2*,12,*,12,Auto">
                                     <StackPanel Grid.Column="0" Spacing="4">
                                         <TextBlock Text="Тип багажа:" Foreground="#334155" FontSize="12" FontWeight="SemiBold" />
@@ -474,6 +449,7 @@
                                     </StackPanel>
                                     
                                     <StackPanel Grid.Column="4" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ClientSeatSummary}" FontWeight="SemiBold" Foreground="#334155" />
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <TextBlock Text="Итого:" FontSize="15" FontWeight="Bold" Foreground="#0f172a" VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding TotalPrice, StringFormat='{}{0:F0} BYN'}" FontSize="18" FontWeight="Bold" Foreground="#16a34a" VerticalAlignment="Center" />
@@ -481,6 +457,7 @@
                                         </StackPanel>
                                         <Button Content="Оформить билет"
                                                 Command="{Binding BookSeatCommand}"
+                                                IsEnabled="{Binding CanBookClientSeat}"
                                                 Background="#0284c7"
                                                 Foreground="White"
                                                 FontWeight="Bold"
@@ -557,6 +534,9 @@
                     </TabItem>
                 </TabControl>
 
+                <TextBlock Grid.Row="1" Text="{Binding ClientStatusMessage}"
+                           IsVisible="{Binding HasClientStatusMessage}"
+                           Margin="14 0 14 12" Foreground="#334155" FontSize="13" TextWrapping="Wrap" />
             </Grid>
         </Grid>
     </Grid>

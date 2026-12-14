@@ -117,3 +117,4 @@
 /Users/mihailkislyj/Desktop/курсач/AirportApp/obj/Debug/net10.0/AirportApp.pdb
 /Users/mihailkislyj/Desktop/курсач/AirportApp/obj/Debug/net10.0/AirportApp.genruntimeconfig.cache
 /Users/mihailkislyj/Desktop/курсач/AirportApp/obj/Debug/net10.0/ref/AirportApp.dll
+/Users/mihailkislyj/Desktop/курсач/AirportApp/obj/Debug/net10.0/AirportApp.sourcelink.json

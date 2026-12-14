@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AirportApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+36359477684f6d0b9dce7e5e1a2beb785f03bae4")]
 [assembly: System.Reflection.AssemblyProductAttribute("AirportApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AirportApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

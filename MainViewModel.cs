@@ -9,12 +9,14 @@ namespace AirportApp;
 
 public partial class MainViewModel : ObservableObject
 {
+    private const string DefaultRegisterRole = "Клиент";
+
     //авторизация регистрация
     [ObservableProperty] private string _loginText = string.Empty;
     [ObservableProperty] private string _passwordText = string.Empty;
     [ObservableProperty] private string _fullNameText = string.Empty;
     [ObservableProperty] private bool _isRegisterMode;
-    [ObservableProperty] private string _registerRole = "Клиент";
+    [ObservableProperty] private string _registerRole = DefaultRegisterRole;
     [ObservableProperty] private string _errorMessage = string.Empty;
     [ObservableProperty] private bool _hasError;
 
@@ -26,16 +28,19 @@ public partial class MainViewModel : ObservableObject
     public string SwitchAuthButtonText => IsRegisterMode ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться";
     public string AuthTitle => IsRegisterMode ? "Регистрация нового пользователя" : "Вход в систему";
 
-    public ObservableCollection<string> RegisterRoles { get; } = new() { "Клиент", "Сотрудник" };
+    public ObservableCollection<string> RegisterRoles { get; } = new() { DefaultRegisterRole, "Сотрудник" };
 
     //модуль админа
     [ObservableProperty] private ObservableCollection<Flight> _adminFlights = new();
+    [NotifyPropertyChangedFor(nameof(CanChooseAdminSeat))]
     [ObservableProperty] private Flight? _selectedAdminFlight;
     [ObservableProperty] private ObservableCollection<Seat> _adminSeats = new();
     [ObservableProperty] private Seat? _selectedAdminSeat;
     [ObservableProperty] private string _adminSearchText = string.Empty;
     [ObservableProperty] private string _adminSeatFilter = "Все";
+    public bool CanChooseAdminSeat => SelectedAdminFlight != null;
     
+    [NotifyPropertyChangedFor(nameof(IsNewFlight))]
     [ObservableProperty] private int _formFlightId;
     [ObservableProperty] private string _formFlightNumber = "B2-555";
     [ObservableProperty] private string _formAirline = "Belavia";
@@ -45,8 +50,11 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _formDepartureTime = "12:00";
     [ObservableProperty] private string _formPriceText = "310";
     [ObservableProperty] private string _formStatus = "По расписанию";
-    [ObservableProperty] private string _formAircraft = "Boeing 737";
+    [ObservableProperty] private string _formAircraft = CabinLayout.DefaultAircraft;
     [ObservableProperty] private string _adminStatusMessage = string.Empty;
+
+    public bool IsNewFlight => FormFlightId == 0;
+    public System.Collections.Generic.IReadOnlyList<string> AircraftOptions => CabinLayout.AircraftModels;
 
     public ObservableCollection<string> StatusOptions { get; } = new()
     {
@@ -66,10 +74,18 @@ public partial class MainViewModel : ObservableObject
 
     //модуль пользователя
     [ObservableProperty] private ObservableCollection<Flight> _clientFlights = new();
+    [NotifyPropertyChangedFor(nameof(CanChooseClientSeat))]
     [ObservableProperty] private Flight? _selectedClientFlight;
-    [ObservableProperty] private ObservableCollection<Seat> _clientSeats = new();
+    [NotifyPropertyChangedFor(nameof(ClientSeatSummary))]
+    [NotifyPropertyChangedFor(nameof(CanBookClientSeat))]
     [ObservableProperty] private Seat? _selectedClientSeat;
     [ObservableProperty] private string _clientSearchText = string.Empty;
+
+    public bool CanChooseClientSeat => SelectedClientFlight != null;
+    public bool CanBookClientSeat => SelectedClientSeat is { IsFree: true };
+    public string ClientSeatSummary => SelectedClientSeat is { } seat
+        ? $"Место {seat.SeatNumber} · {seat.SeatClass} · {seat.PriceDisplay}"
+        : "Место не выбрано";
 
     // оформление билета и выбор багажа
     [ObservableProperty] private string _selectedBaggageType = "Ручная кладь (до 10 кг — бесплатно)";
@@ -77,7 +93,10 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private decimal _baggagePrice = 0m;
     [ObservableProperty] private decimal _totalPrice = 0m;
     [ObservableProperty] private bool _payNow = true;
+    [NotifyPropertyChangedFor(nameof(HasClientStatusMessage))]
     [ObservableProperty] private string _clientStatusMessage = string.Empty;
+
+    public bool HasClientStatusMessage => !string.IsNullOrEmpty(ClientStatusMessage);
 
     public ObservableCollection<string> BaggageTypes { get; } = new()
     {
@@ -99,6 +118,10 @@ public partial class MainViewModel : ObservableObject
     private void ToggleAuthMode()
     {
         IsRegisterMode = !IsRegisterMode;
+        LoginText = string.Empty;
+        PasswordText = string.Empty;
+        FullNameText = string.Empty;
+        RegisterRole = DefaultRegisterRole;
         ErrorMessage = string.Empty;
         HasError = false;
         OnPropertyChanged(nameof(SwitchAuthButtonText));
@@ -159,6 +182,8 @@ public partial class MainViewModel : ObservableObject
         IsLoggedIn = false;
         IsAdmin = false;
         IsClient = false;
+        SelectedClientFlight = null;
+        ClientStatusMessage = string.Empty;
         LoginText = string.Empty;
         PasswordText = string.Empty;
         ErrorMessage = string.Empty;
@@ -174,14 +199,13 @@ public partial class MainViewModel : ObservableObject
 
     public void LoadAdminFlights()
     {
+        var selectedId = SelectedAdminFlight?.Id;
         var flights = Database.GetFlights(AdminSearchText);
         AdminFlights.Clear();
         foreach (var f in flights) AdminFlights.Add(f);
 
-        if (SelectedAdminFlight == null && AdminFlights.Count > 0)
-            SelectedAdminFlight = AdminFlights.First();
-        else if (SelectedAdminFlight != null)
-            SelectedAdminFlight = AdminFlights.FirstOrDefault(f => f.Id == SelectedAdminFlight.Id);
+        SelectedAdminFlight = AdminFlights.FirstOrDefault(f => f.Id == selectedId)
+            ?? AdminFlights.FirstOrDefault();
     }
 
     partial void OnSelectedAdminFlightChanged(Flight? value)
@@ -214,15 +238,23 @@ public partial class MainViewModel : ObservableObject
         foreach (var s in seats) AdminSeats.Add(s);
     }
 
-    [RelayCommand]
-    private void SearchAdminFlights() => LoadAdminFlights();
+    public void SelectAdminSeat(Seat seat)
+    {
+        if (AdminSeatFilter != "Все" && AdminSeatFilter != seat.Status)
+            AdminSeatFilter = "Все";
+        else
+            LoadAdminSeats();
+
+        SelectedAdminSeat = AdminSeats.FirstOrDefault(item => item.Id == seat.Id);
+    }
+
+    partial void OnAdminSearchTextChanged(string value) => LoadAdminFlights();
 
     [RelayCommand]
     private void ResetAdminSearch()
     {
         AdminSearchText = string.Empty;
         AdminSeatFilter = "Все";
-        LoadAdminFlights();
     }
 
     [RelayCommand]
@@ -237,13 +269,19 @@ public partial class MainViewModel : ObservableObject
         FormDepartureTime = "12:00";
         FormPriceText = "300";
         FormStatus = "По расписанию";
-        FormAircraft = "Boeing 737";
+        FormAircraft = CabinLayout.DefaultAircraft;
         AdminStatusMessage = "Заполните форму и нажмите «Сохранить» для добавления рейса.";
     }
 
     [RelayCommand]
     private void SaveFlight()
     {
+        if (IsNewFlight && !AircraftOptions.Contains(FormAircraft))
+        {
+            AdminStatusMessage = "Выберите модель самолёта.";
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(FormFlightNumber) || string.IsNullOrWhiteSpace(FormDestination))
         {
             AdminStatusMessage = "Укажите номер рейса и пункт назначения.";
@@ -342,8 +380,7 @@ public partial class MainViewModel : ObservableObject
         ActualWeightText = value != null ? value.WeightKg.ToString("F1") : string.Empty;
     }
 
-    [RelayCommand]
-    private void SearchBaggage() => LoadBaggage();
+    partial void OnBaggageSearchTextChanged(string value) => LoadBaggage();
 
     [RelayCommand]
     private void ConfirmBaggageAtDesk()
@@ -368,30 +405,21 @@ public partial class MainViewModel : ObservableObject
 
     public void LoadClientFlights()
     {
+        var selectedId = SelectedClientFlight?.Id;
+        var selectedSeat = SelectedClientSeat;
         var flights = Database.GetFlights(ClientSearchText);
         ClientFlights.Clear();
         foreach (var f in flights) ClientFlights.Add(f);
 
-        if (SelectedClientFlight == null && ClientFlights.Count > 0)
-            SelectedClientFlight = ClientFlights.First();
-        else if (SelectedClientFlight != null)
-            SelectedClientFlight = ClientFlights.FirstOrDefault(f => f.Id == SelectedClientFlight.Id);
+        SelectedClientFlight = ClientFlights.FirstOrDefault(f => f.Id == selectedId);
+        if (selectedSeat != null && SelectedClientFlight?.Id == selectedSeat.FlightId)
+            SelectedClientSeat = Database.GetSeats(selectedSeat.FlightId)
+                .FirstOrDefault(seat => seat.Id == selectedSeat.Id && seat.IsFree);
     }
 
     partial void OnSelectedClientFlightChanged(Flight? value)
     {
-        LoadClientSeats();
-    }
-
-    public void LoadClientSeats()
-    {
-        ClientSeats.Clear();
         SelectedClientSeat = null;
-        if (SelectedClientFlight == null) return;
-
-        var seats = Database.GetSeats(SelectedClientFlight.Id, "Все");
-        foreach (var s in seats) ClientSeats.Add(s);
-
         RecalculateClientPrice();
     }
 
@@ -424,15 +452,15 @@ public partial class MainViewModel : ObservableObject
         TotalPrice = seatPrice + bPrice;
     }
 
-    [RelayCommand]
-    private void SearchClientFlights() => LoadClientFlights();
+    partial void OnClientSearchTextChanged(string value) => LoadClientFlights();
 
     [RelayCommand]
     private void BookSeat()
     {
-        if (SelectedClientFlight == null || SelectedClientSeat == null)
+        if (SelectedClientFlight == null || SelectedClientSeat == null
+            || SelectedClientSeat.FlightId != SelectedClientFlight.Id)
         {
-            ClientStatusMessage = "Выберите рейс и свободное место в таблице.";
+            ClientStatusMessage = "Выберите рейс и свободное место.";
             return;
         }
 
@@ -450,7 +478,7 @@ public partial class MainViewModel : ObservableObject
         if (Database.BookSeat(SelectedClientSeat.Id, userId, bType, weight, BaggagePrice, TotalPrice, PayNow, out var error))
         {
             ClientStatusMessage = $"Билет успешно оформлен (место {SelectedClientSeat.SeatNumber})! Перейдите во вкладку «Мои билеты».";
-            LoadClientSeats();
+            SelectedClientSeat = null;
             LoadClientFlights();
             LoadMyBookings();
         }
@@ -476,7 +504,6 @@ public partial class MainViewModel : ObservableObject
         Database.PayBooking(SelectedBooking.Id);
         ClientStatusMessage = $"Бронь #{SelectedBooking.Id} оплачена!";
         LoadMyBookings();
-        LoadClientSeats();
         LoadClientFlights();
     }
 
