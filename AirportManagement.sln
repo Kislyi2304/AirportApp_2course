@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirportApp", "AirportApp\AirportApp.csproj", "{2DE678A2-3C3D-457B-9D8A-2787B50D0EE8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirportApp", "AirportApp.csproj", "{2DE678A2-3C3D-457B-9D8A-2787B50D0EE8}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
